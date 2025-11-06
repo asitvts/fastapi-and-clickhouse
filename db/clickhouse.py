@@ -4,7 +4,7 @@ client = get_client(
     host = "localhost",
     port = 8123,
     username = 'default',
-    password='',
+    password='secret',
     database='fastproj'
 )
 

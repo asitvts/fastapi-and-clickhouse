@@ -1,8 +1,6 @@
 from fastapi import FastAPI
-from typing import Optional
+from routes import user_routes
 
 app = FastAPI()
 
-@app.get("/")
-async def firstEndpoint(name : str | None ):
-    return f"hello {name}"
+app.include_router(user_routes.router)
