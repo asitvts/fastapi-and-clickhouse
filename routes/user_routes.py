@@ -2,6 +2,10 @@ from fastapi import APIRouter, HTTPException
 from db.clickhouse import client
 from models.user_model import User
 from datetime import datetime
+from db.redis_client import redis_client
+
+import json
+
 
 router = APIRouter()
 
@@ -23,6 +27,16 @@ async def create_user(user: User):
 
 @router.get("/{user_id}")
 async def get_user(user_id: int):
+
+    cache_key = f"user:{user_id}"
+
+    cache_result = redis_client.get(cache_key)
+    if cache_result:
+        print("cache hit")
+        return json.loads(cache_result)
+
+
+
     result = client.query(
         f"SELECT * FROM user WHERE id = {user_id}"
     ).result_rows
@@ -30,14 +44,18 @@ async def get_user(user_id: int):
     if not result:
         raise HTTPException(status_code=404, detail="User not found")
 
-    # result[0] is a tuple; convert to dict for nicer JSON
     user_row = result[0]
-    return {
+    user_data = {
         "id": user_row[0],
         "name": user_row[1],
         "email": user_row[2],
         "created_at": str(user_row[3])
     }
+
+    redis_client.setex(cache_key, 300, json.dumps(user_data))
+
+    return user_data
+
 
 
 
